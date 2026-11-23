@@ -68,6 +68,17 @@ def _to_full_frame_detections(
     ]
 
 
+def _deduplicate_detections(detections: list[Detection]) -> list[Detection]:
+    """Оставляет только одну, самую уверенную рамку для каждого класса."""
+    unique_detections = {}
+    for d in detections:
+        if d.class_name not in unique_detections:
+            unique_detections[d.class_name] = d
+        elif d.confidence > unique_detections[d.class_name].confidence:
+            unique_detections[d.class_name] = d
+    return list(unique_detections.values())
+
+
 def _summarize_ppe(detections: list[Detection]) -> dict[str, bool]:
     has_helmet = any(d.class_name == "Hardhat" for d in detections)
     has_vest = any(d.class_name == "Safety Vest" for d in detections)
@@ -117,6 +128,9 @@ def check_person_ppe_crops(
 
     output: dict[int, tuple[dict[str, bool], list[Detection]]] = {}
     for (track_id, _crop, offset_x, offset_y), detections in zip(prepared, batch_detections):
+        # --- ВОТ ЗДЕСЬ МЫ УДАЛЯЕМ ДУБЛИКАТЫ ---
+        detections = _deduplicate_detections(detections)
+        
         output[track_id] = (
             _summarize_ppe(detections),
             _to_full_frame_detections(detections, offset_x, offset_y),
@@ -138,6 +152,10 @@ def check_person_ppe_crop(
             return None
         crop, offset_x, offset_y = crop_data
         detections = ppe_detector.predict(crop)
+        
+        # --- И ЗДЕСЬ ТОЖЕ УДАЛЯЕМ ДУБЛИКАТЫ ---
+        detections = _deduplicate_detections(detections)
+        
         return _summarize_ppe(detections), _to_full_frame_detections(detections, offset_x, offset_y)
 
     result = check_person_ppe_crops([person], ppe_detector, frame, min_person_height)

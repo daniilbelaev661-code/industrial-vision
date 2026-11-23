@@ -51,7 +51,7 @@ class Detector:
     def predict(self, frame) -> list[Detection]:
         """Запускает детекцию на одном BGR-кадре."""
         results = self.model.predict(
-            frame, conf=self.confidence, imgsz=480, verbose=False
+            frame, conf=self.confidence, imgsz=480, iou=0.4, verbose=False
         )
         return self._convert_result(results[0]) if results else []
 

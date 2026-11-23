@@ -7,7 +7,7 @@ camera:
 models:
   person_tracker:
     path: "models/yolov8n.onnx"
-    confidence: 0.50
+    confidence: 0.65
 
   ppe_detector:
     path: "models/ppe_v2.onnx"   # <--- НОВАЯ МОДЕЛЬ
@@ -45,3 +45,12 @@ logging:
 api:
   host: "0.0.0.0"
   port: 8000
+
+# Person appearance Re-ID. MobileNetV3 ImageNet weights are downloaded on first run
+# if they are not already present in the local Torch cache.
+reid:
+  enabled: true
+  similarity_threshold: 0.6  # <--- СНИЗИЛИ
+  max_age_sec: 30
+  update_interval: 10         # <--- УВЕЛИЧИЛИ
+  device: "cuda"              # <--- Явно указываем cuda (если есть NVIDIA), иначе cpu

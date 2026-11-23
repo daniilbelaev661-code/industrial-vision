@@ -1,0 +1,118 @@
+{
+ "format_version": 1,
+ "files": {
+  ".gitattributes": {
+   "size": 1716,
+   "blob_id": "10939e114a80f5670609db355358c0a2c4c7d835"
+  },
+  "README.md": {
+   "size": 2881,
+   "blob_id": "657b951e48fc57ce5936c6cdca4903d1d789111e"
+  },
+  "osnet_ain_x0_25_imagenet.pyth": {
+   "size": 3083991,
+   "blob_id": "19cc434d3bf6e4a60975dd9f022e13ea259dcef6",
+   "lfs_sha256": "16764faac8a4eb2cc0ea4e84a1cb0ab1c59c748de60724fd37fc429d2b0dc768",
+   "lfs_size": 3083991,
+   "xet_hash": "1a7af553c2e98a0a2726dec49cfd8ffbc916f4ee32515dc69eaf4d914ac94e1b"
+  },
+  "osnet_ain_x0_5_imagenet.pyth": {
+   "size": 4819479,
+   "blob_id": "d0ac699f80a1f4a01a31f7ee6f52b5d0a8fd26d1",
+   "lfs_sha256": "8674fbce9d4541aa4e5e6fe7b73db4ae63de32b690dcfc53ee96051430c4bd41",
+   "lfs_size": 4819479,
+   "xet_hash": "4c658b315ec16211b7a526849ca5662d6b6d62c4b19ac16daa00185b7b75077c"
+  },
+  "osnet_ain_x0_75_imagenet.pyth": {
+   "size": 7457879,
+   "blob_id": "aaf1b2370532976f032c99c232ede1bb2905213d",
+   "lfs_sha256": "8fcd27a65426f8f9eb1ae1e026d8d37acbe65c70e9fcf2f85a9b2accf7d0531a",
+   "lfs_size": 7457879,
+   "xet_hash": "546bb5e0534beae91c7f5642b5594799e52f7e53b39b2f9aa0d1e0936caeea34"
+  },
+  "osnet_ain_x1_0_imagenet.pth": {
+   "size": 10929757,
+   "blob_id": "6c9e811333b3f97102e02f789a0659391772264c",
+   "lfs_sha256": "b8a578eacc122c16496c8835c96a0157db62963b3de05b5a5a4b1ff5bad7546a",
+   "lfs_size": 10929757,
+   "xet_hash": "e2e001d42495a0515033514984a89349771819461954018fed6455770d18b722"
+  },
+  "osnet_ain_x1_0_msmt17_256x128_amsgrad_ep50_lr0.0015_coslr_b64_fb10_softmax_labsmth_flip_jitter.pth": {
+   "size": 17293009,
+   "blob_id": "2ce5b6a84755595e8debce83ece6b5529655372b",
+   "lfs_sha256": "8a07e8da38946f7cee37f4561617bf8b6d2fe8f3a4027852893ea092e46d919f",
+   "lfs_size": 17293009,
+   "xet_hash": "7cd15994fb5772c7284c86d3345ee23f42534d2f2d6265896a6456db9d7298d9"
+  },
+  "osnet_ibn_x1_0_imagenet.pth": {
+   "size": 10914272,
+   "blob_id": "4aff420fe26c87b5bf9921e1f661009f770e05a7",
+   "lfs_sha256": "4e6fbaa3f5e31170aae76372a9ebbe36551e4011a4ed88b139d50bc98729e23a",
+   "lfs_size": 10914272,
+   "xet_hash": "374a4ce7e44c12dc1f474eef9ed530368eda91831623568d3f7044fe61b072c2"
+  },
+  "osnet_ibn_x1_0_msmt17_combineall_256x128_amsgrad_ep150_stp60_lr0.0015_b64_fb10_softmax_labelsmooth_flip_jitter.pth": {
+   "size": 17277524,
+   "blob_id": "604cfdf31194d24fed1858fa6e937a81b8cdd227",
+   "lfs_sha256": "2aca54945043301c82fe1a08bb22b045adb0c210673cb8319f0d4f44778f0566",
+   "lfs_size": 17277524,
+   "xet_hash": "12b557aacbfd629fbd4982f94f0c52aeabd4d6ca7a141603c135fe78e1d45320"
+  },
+  "osnet_x0_25_imagenet.pth": {
+   "size": 2973731,
+   "blob_id": "3eb65021a70048826f50ba16183c550d6dcd501c",
+   "lfs_sha256": "f54941a66bad4ddd07f2907f498c810ce639ce7a1abeaf2a151f8da118d84693",
+   "lfs_size": 2973731,
+   "xet_hash": "285a749bf5e09bb635e812c0c8984e971934088d880dd448983a990335a45acf"
+  },
+  "osnet_x0_25_msmt17_combineall_256x128_amsgrad_ep150_stp60_lr0.0015_b64_fb10_softmax_labelsmooth_flip_jitter.pth": {
+   "size": 9336983,
+   "blob_id": "8c42f8e981f8a739c269f842b53c46c31ec8850e",
+   "lfs_sha256": "cf55163d78fc44c62c82f85ab62d39f10438679b5abe8c698ae08cfa84aa6e18",
+   "lfs_size": 9336983,
+   "xet_hash": "7b1227a12fe9ecac3e4501a57d5726653805c6526de52ae94e6fb05964f72c10"
+  },
+  "osnet_x0_5_imagenet.pth": {
+   "size": 4708515,
+   "blob_id": "6f0946d50150b7850ce74961167bd2c0568b1fb7",
+   "lfs_sha256": "f10ea9e26ee55b1a65cee3c6e88aa1ae105fe981af3e37692fa68a72fc64bf8e",
+   "lfs_size": 4708515,
+   "xet_hash": "7241aaa02c63fc5a6050eb1e3252eb3606ac1c2a67ce1023c15a41ec0b8d5d1d"
+  },
+  "osnet_x0_5_msmt17_combineall_256x128_amsgrad_ep150_stp60_lr0.0015_b64_fb10_softmax_labelsmooth_flip_jitter.pth": {
+   "size": 11071767,
+   "blob_id": "f977429c089bdabd192acd6424474d2ba1b30ebf",
+   "lfs_sha256": "e96cbd20ee9cc3c6dcc0e8f4fbba8c8069d47647a5a96a59ce381fb785c54f68",
+   "lfs_size": 11071767,
+   "xet_hash": "32ab43f3b90be71fc4eaf6b64fbdc5e08dad539fc08d2f68fbc4f7fd2541609c"
+  },
+  "osnet_x0_75_imagenet.pth": {
+   "size": 7353463,
+   "blob_id": "903f9be6deb54605b9f36f3b3df495c7cb029312",
+   "lfs_sha256": "37add23d2ebc7a22584203d6c22976fdda0f7f29c7b7d79257ac22ae20aec809",
+   "lfs_size": 7353463,
+   "xet_hash": "22243892138b899fc4af30211fe37452f58dd3f22b3c031f327c885d958b8eda"
+  },
+  "osnet_x0_75_msmt17_combineall_256x128_amsgrad_ep150_stp60_lr0.0015_b64_fb10_softmax_labelsmooth_flip_jitter.pth": {
+   "size": 13716715,
+   "blob_id": "bcd0585f289578798904bea4c0146c1b390c39c3",
+   "lfs_sha256": "9dcf5893a39e8a0d8988be1b106b27cbbc9c3b0756d14f2bf63ee2d9a0b89b96",
+   "lfs_size": 13716715,
+   "xet_hash": "ef5e9c3b4a75a8f901fbfe38c245d75815aa46d6ec90102274baf176d87dda8d"
+  },
+  "osnet_x1_0_imagenet.pth": {
+   "size": 10910553,
+   "blob_id": "efbaca790ded3d273fcf8e230202ae75017e6c33",
+   "lfs_sha256": "fe2d63f9157c28a4a8d8ca29bec12d5b2988ac0346d712025789ea9174968e79",
+   "lfs_size": 10910553,
+   "xet_hash": "c66dbcf7866cf2e3885a4ba5e1c5026fdb203dd6b215475a9a53f9def5a1228e"
+  },
+  "osnet_x1_0_msmt17_combineall_256x128_amsgrad_ep150_stp60_lr0.0015_b64_fb10_softmax_labelsmooth_flip_jitter.pth": {
+   "size": 17273805,
+   "blob_id": "ebee1cdb1bca1dd5ed85486b84e76a1f14068597",
+   "lfs_sha256": "48df972f72887b95cf3b43b3a07c3a7d2398381aea0f9cae64a7ef11d512b727",
+   "lfs_size": 17273805,
+   "xet_hash": "e4ada5fe95e8ce7be424d1f331a111c6f79d73390d5f2e574572c16d13adfd74"
+  }
+ }
+}
