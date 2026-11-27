@@ -38,6 +38,9 @@ class VisionApp(ctk.CTk):
         self.is_running = False
         self.video_thread: threading.Thread | None = None
         self.current_frame = None
+        # Latest-frame mailbox: UI renders newest frame instead of queueing every frame.
+        self._frame_lock = threading.Lock()
+        self._latest_frame = None
         self.fps_value = 0.0
         self.event_count = 0
         self.people_count = 0
@@ -57,6 +60,7 @@ class VisionApp(ctk.CTk):
 
         self._build_ui()
         self._update_stats_loop()
+        self._poll_latest_frame()
 
     def _build_ui(self):
         # Левая панель
@@ -312,18 +316,40 @@ class VisionApp(ctk.CTk):
                 (20, 30),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.65, (0, 255, 0), 2, cv2.LINE_AA)
 
-            self.after(0, self._update_frame, frame)
+            # Overwrite stale frame; the Tk thread polls at display cadence.
+            with self._frame_lock:
+                self._latest_frame = frame
 
         src.close()
         self.is_running = False
 
-    def _update_frame(self, frame):
-        rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
-        img = Image.fromarray(rgb)
+    def _poll_latest_frame(self):
+        """Render at most one newest frame per UI tick; never build an unbounded queue."""
+        frame = None
+        with self._frame_lock:
+            if self._latest_frame is not None:
+                frame = self._latest_frame
+                self._latest_frame = None
+        if frame is not None:
+            self._update_frame(frame)
+        self.after(33, self._poll_latest_frame)
 
+    def _update_frame(self, frame):
+        # Resize in OpenCV before RGB conversion. This avoids Pillow's slower
+        # high-quality LANCZOS resize on every UI refresh; INTER_AREA is suited
+        # to downscaling video frames and keeps the UI path lightweight.
         label_w = max(self.video_label.winfo_width(), 400)
         label_h = max(self.video_label.winfo_height(), 300)
-        img.thumbnail((label_w, label_h), Image.LANCZOS)
+        frame_h, frame_w = frame.shape[:2]
+        scale = min(label_w / frame_w, label_h / frame_h, 1.0)
+        if scale < 1.0:
+            target_w = max(1, int(frame_w * scale))
+            target_h = max(1, int(frame_h * scale))
+            frame = cv2.resize(
+                frame, (target_w, target_h), interpolation=cv2.INTER_AREA
+            )
+        rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+        img = Image.fromarray(rgb)
 
         ctk_img = ctk.CTkImage(light_image=img, dark_image=img, size=img.size)
         self.video_label.configure(image=ctk_img, text="")

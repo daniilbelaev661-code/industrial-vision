@@ -31,15 +31,20 @@ class Detector:
         if result is None or result.boxes is None:
             return detections
         names = result.names
-        for box in result.boxes:
-            cls_id = int(box.cls.item())
-            conf = float(box.conf.item())
-            x1, y1, x2, y2 = map(int, box.xyxy[0].tolist())
+        # Transfer all detection tensors to CPU in one operation each. Calling
+        # .item() for every field/box can cause repeated CUDA synchronization.
+        boxes = result.boxes
+        xyxy = boxes.xyxy.detach().cpu().numpy()
+        classes = boxes.cls.detach().cpu().numpy().astype(int, copy=False)
+        confidences = boxes.conf.detach().cpu().numpy()
+        for coords, cls_id, conf in zip(xyxy, classes, confidences):
+            x1, y1, x2, y2 = map(int, coords)
+            cls_id = int(cls_id)
             detections.append(
                 Detection(
                     class_id=cls_id,
                     class_name=str(names[cls_id]),
-                    confidence=conf,
+                    confidence=float(conf),
                     x1=x1,
                     y1=y1,
                     x2=x2,

@@ -66,18 +66,28 @@ class Tracker:
             return detections
 
         names = result.names
-        for box in result.boxes:
-            cls_id = int(box.cls.item())
-            confidence = float(box.conf.item())
-            x1, y1, x2, y2 = map(int, box.xyxy[0].tolist())
-            track_id = int(box.id.item()) if box.id is not None else None
-
-            class_name = names[cls_id] if isinstance(names, dict) else names[cls_id]
+        boxes = result.boxes
+        # Batch tensor transfers avoid one GPU synchronization per scalar.
+        xyxy = boxes.xyxy.detach().cpu().numpy()
+        classes = boxes.cls.detach().cpu().numpy().astype(int, copy=False)
+        confidences = boxes.conf.detach().cpu().numpy()
+        track_ids = (
+            boxes.id.detach().cpu().numpy().astype(int, copy=False)
+            if boxes.id is not None
+            else None
+        )
+        for index, (coords, cls_id, confidence) in enumerate(
+            zip(xyxy, classes, confidences)
+        ):
+            x1, y1, x2, y2 = map(int, coords)
+            cls_id = int(cls_id)
+            track_id = int(track_ids[index]) if track_ids is not None else None
+            class_name = names[cls_id]
             detections.append(
                 Detection(
                     class_id=cls_id,
                     class_name=str(class_name),
-                    confidence=confidence,
+                    confidence=float(confidence),
                     x1=x1,
                     y1=y1,
                     x2=x2,
