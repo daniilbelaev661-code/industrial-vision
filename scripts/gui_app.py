@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import threading
 import time
+from collections import defaultdict, deque
 from pathlib import Path
 
 import cv2
@@ -39,6 +40,8 @@ class VisionApp(ctk.CTk):
         self.current_frame = None
         self.fps_value = 0.0
         self.event_count = 0
+        self.people_count = 0
+        self.vehicle_count = 0
 
         # Конфиг и модели
         self.config = load_config()
@@ -99,6 +102,8 @@ class VisionApp(ctk.CTk):
         ctk.CTkLabel(stats_frame, text="Статистика", font=ctk.CTkFont(size=14, weight="bold")).pack(pady=5)
         self.fps_label = ctk.CTkLabel(stats_frame, text="FPS: —", font=ctk.CTkFont(size=16))
         self.fps_label.pack(pady=2)
+        self.objects_label = ctk.CTkLabel(stats_frame, text="Людей: 0 | Транспорта: 0", font=ctk.CTkFont(size=13))
+        self.objects_label.pack(pady=2)
         self.events_label = ctk.CTkLabel(stats_frame, text="Событий: 0", font=ctk.CTkFont(size=14))
         self.events_label.pack(pady=(2, 10))
 
@@ -142,6 +147,8 @@ class VisionApp(ctk.CTk):
         self.is_running = True
         self.events_box.delete("1.0", "end")
         self.event_count = 0
+        self.people_count = 0
+        self.vehicle_count = 0
 
         self.video_thread = threading.Thread(target=self._video_loop, args=(source,), daemon=True)
         self.video_thread.start()
@@ -181,6 +188,12 @@ class VisionApp(ctk.CTk):
         last_spill_dets = []
         last_sf_dets = []
 
+        # Истории координат нужны только для визуализации траекторий транспорта.
+        # Ключ — ID ByteTrack; храним последние 30 центров каждого объекта.
+        vehicle_trails = defaultdict(lambda: deque(maxlen=30))
+        last_seen_vehicle = {}
+        vehicle_classes = {"car", "motorcycle", "bus", "truck"}
+
         while self.is_running:
             try:
                 frame = src.read()
@@ -189,24 +202,26 @@ class VisionApp(ctk.CTk):
 
             frame_idx += 1
 
-            # Трекинг людей и машин
-                        # Трекинг людей и машин
+            # ОДИН запуск YOLO + ByteTrack на кадр: люди и транспорт.
+            # Классы транспорта приходят из COCO-модели: car, motorcycle, bus, truck.
             tracked_objects = person_tracker.update(frame)
-            
+
             persons = []
-            for d in tracked_objects:
-                if d.class_name == "person":
-                    width = d.x2 - d.x1
-                    height = d.y2 - d.y1
-                    
-                    # ФИЛЬТР: Человек должен быть выше, чем шире.
-                    # Отсекаем лежачие пятна и сплющенные объекты.
-                    if height > width * 0.8:  
-                        persons.append(d)
-            vehicles = [d for d in tracked_objects if d.class_name in {"car", "motorcycle", "bus", "truck"}]
-            
-            # Применяем ReID к людям
+            vehicles = []
+            for detection in tracked_objects:
+                if detection.class_name == "person":
+                    width = detection.x2 - detection.x1
+                    height = detection.y2 - detection.y1
+                    # Небольшой геометрический фильтр против явно некорректных боксов.
+                    if height > width * 0.8:
+                        persons.append(detection)
+                elif detection.class_name in vehicle_classes:
+                    vehicles.append(detection)
+
+            # Re-ID применяется только к людям. ID автомобилей остаются ID ByteTrack.
             persons = person_reid.update(persons, frame, frame_idx)
+            self.people_count = len(persons)
+            self.vehicle_count = len(vehicles)
 
             # Пропуск кадров для тяжелых моделей
             if frame_idx % FIRE_SKIP == 0:
@@ -235,12 +250,33 @@ class VisionApp(ctk.CTk):
                 cv2.putText(frame, f"Person ID:{det.track_id}", (det.x1, max(18, det.y1 - 8)),
                             cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 2)
 
-            # Машины (Голубой/Синий)
+            # Транспорт (синий): рамка, класс, постоянный ID и короткая траектория.
             for det in vehicles:
-                label = f"{det.class_name} ID:{det.track_id if det.track_id is not None else '?'}"
+                vehicle_id = det.track_id
+                label_id = str(vehicle_id) if vehicle_id is not None else "new"
+                label = f"{det.class_name} ID:{label_id}"
                 cv2.rectangle(frame, (det.x1, det.y1), (det.x2, det.y2), (255, 120, 0), 2)
-                cv2.putText(frame, label, (det.x1, max(18, det.y1 - 8)),
-                            cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 120, 0), 2)
+                cv2.putText(
+                    frame, label, (det.x1, max(18, det.y1 - 8)),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 120, 0), 2,
+                )
+
+                if vehicle_id is not None:
+                    center = det.center
+                    vehicle_trails[vehicle_id].append(center)
+                    last_seen_vehicle[vehicle_id] = frame_idx
+                    points = list(vehicle_trails[vehicle_id])
+                    for index in range(1, len(points)):
+                        cv2.line(frame, points[index - 1], points[index], (255, 120, 0), 2)
+
+            # Удаляем историю давно потерянных объектов, чтобы словарь не рос бесконечно.
+            stale_ids = [
+                vehicle_id for vehicle_id, seen_frame in last_seen_vehicle.items()
+                if frame_idx - seen_frame > 90
+            ]
+            for vehicle_id in stale_ids:
+                last_seen_vehicle.pop(vehicle_id, None)
+                vehicle_trails.pop(vehicle_id, None)
 
             # СИЗ (Желтый) - с фильтром дубликатов для отрисовки
             unique_ppe_for_draw = {}
@@ -270,7 +306,10 @@ class VisionApp(ctk.CTk):
             
             # Выводим FPS и статус ReID
             reid_status = "ON" if person_reid.enabled else "OFF"
-            cv2.putText(frame, f"FPS: {self.fps_value:.1f} | ReID: {reid_status}", (20, 30),
+            cv2.putText(
+                frame,
+                f"FPS: {self.fps_value:.1f} | People: {self.people_count} | Vehicles: {self.vehicle_count} | ReID: {reid_status}",
+                (20, 30),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.65, (0, 255, 0), 2, cv2.LINE_AA)
 
             self.after(0, self._update_frame, frame)
@@ -301,6 +340,9 @@ class VisionApp(ctk.CTk):
     def _update_stats_loop(self):
         self.fps_label.configure(text=f"FPS: {self.fps_value:.1f}")
         self.events_label.configure(text=f"Событий: {self.event_count}")
+        self.objects_label.configure(
+            text=f"Людей: {self.people_count} | Транспорта: {self.vehicle_count}"
+        )
         self.after(200, self._update_stats_loop)
 
 

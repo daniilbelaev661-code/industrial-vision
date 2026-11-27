@@ -43,6 +43,9 @@ class ModelManager:
             model_cfg = self.config["models"][model_key]
             self._models[model_key] = Tracker(
                 model_path=model_cfg["path"],
-                confidence=model_cfg["confidence"]
+                confidence=model_cfg["confidence"],
+                classes=model_cfg.get("classes"),
+                tracker_config=model_cfg.get("tracker", "configs/custom_botsort.yaml"),
+                image_size=model_cfg.get("imgsz", 480),
             )
         return self._models[model_key]

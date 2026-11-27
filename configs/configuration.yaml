@@ -7,7 +7,12 @@ camera:
 models:
   person_tracker:
     path: "models/yolov8n.onnx"
-    confidence: 0.65
+    confidence: 0.45
+    # COCO: person=0, car=2, motorcycle=3, bus=5, truck=7
+    # Один запуск YOLO одновременно детектирует и трекает людей и транспорт.
+    classes: [0, 2, 3, 5, 7]
+    tracker: "configs/custom_botsort.yaml"
+    imgsz: 480
 
   ppe_detector:
     path: "models/ppe_v2.onnx"   # <--- НОВАЯ МОДЕЛЬ

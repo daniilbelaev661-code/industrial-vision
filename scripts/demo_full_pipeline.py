@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import sys
 from pathlib import Path
+from collections import defaultdict, deque
 
 # Allow both `python scripts/demo_full_pipeline.py` and `python -m scripts.demo_full_pipeline`.
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -23,6 +24,10 @@ from src.tracking.reid import PersonReID
 SPILL_SKIP = 5
 FIRE_SKIP = 3
 EVENT_SKIP = 5
+
+# COCO-классы транспорта, которые YOLO отслеживает отдельно от людей.
+DEFAULT_VEHICLE_CLASSES = {"car", "motorcycle", "bus", "truck"}
+VEHICLE_TRAIL_LENGTH = 30
 
 
 def _camera_source(value):
@@ -58,6 +63,11 @@ def main() -> int:
     meter = FPSMeter(window=30)
     evidence_mgr = EvidenceManager(config["events"]["evidence_dir"], config["events"]["snapshot_format"])
 
+    tracking_cfg = config.get("tracking", {})
+    vehicle_classes = set(tracking_cfg.get("vehicle_classes", sorted(DEFAULT_VEHICLE_CLASSES)))
+    vehicle_trails = defaultdict(lambda: deque(maxlen=VEHICLE_TRAIL_LENGTH))
+    vehicle_last_seen = {}
+
     with VideoSource(video_path) as src:
         frame_idx = 0
         last_ppe_boxes = []
@@ -74,10 +84,25 @@ def main() -> int:
 
             frame_idx += 1
 
-            # Independent tracker instances: separate IDs/state for people and vehicles.
+            # Один YOLO/ByteTrack проход обрабатывает людей и транспорт; классы разделяются ниже.
             tracked_objects = person_tracker.update(frame)
             persons = [d for d in tracked_objects if d.class_name == "person"]
-            vehicles = [d for d in tracked_objects if d.class_name in {"car", "motorcycle", "bus", "truck"}]
+            vehicles = [d for d in tracked_objects if d.class_name in vehicle_classes]
+            # Сохраняем последние центры каждого vehicle track ID для визуализации траектории.
+            active_vehicle_ids = set()
+            for vehicle in vehicles:
+                if vehicle.track_id is not None:
+                    active_vehicle_ids.add(vehicle.track_id)
+                    vehicle_trails[vehicle.track_id].append(vehicle.center)
+                    vehicle_last_seen[vehicle.track_id] = frame_idx
+            # Храним историю недолго после потери объекта, чтобы не копить старые ID бесконечно.
+            stale_vehicle_ids = [
+                vehicle_id for vehicle_id, last_seen in vehicle_last_seen.items()
+                if frame_idx - last_seen > 60
+            ]
+            for vehicle_id in stale_vehicle_ids:
+                vehicle_last_seen.pop(vehicle_id, None)
+                vehicle_trails.pop(vehicle_id, None)
             persons = person_reid.update(persons, frame, frame_idx)
 
             if frame_idx % FIRE_SKIP == 0:
@@ -100,12 +125,17 @@ def main() -> int:
                 cv2.putText(frame, f"Person ID:{det.track_id}", (det.x1, max(18, det.y1 - 8)),
                             cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 2)
 
-            # Vehicles: blue boxes, IDs from the independent ByteTrack instance.
+            # Vehicles: синие рамки, класс, постоянный ByteTrack ID и след движения.
             for det in vehicles:
-                label = f"{det.class_name} ID:{det.track_id if det.track_id is not None else '?'}"
+                vehicle_id = det.track_id if det.track_id is not None else "new"
+                label = f"VEHICLE {det.class_name} ID:{vehicle_id}"
                 cv2.rectangle(frame, (det.x1, det.y1), (det.x2, det.y2), (255, 120, 0), 2)
                 cv2.putText(frame, label, (det.x1, max(18, det.y1 - 8)),
                             cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 120, 0), 2)
+                if det.track_id is not None:
+                    points = list(vehicle_trails[det.track_id])
+                    for point_a, point_b in zip(points, points[1:]):
+                        cv2.line(frame, point_a, point_b, (255, 120, 0), 2)
 
             for det in last_ppe_boxes:
                 cv2.rectangle(frame, (det.x1, det.y1), (det.x2, det.y2), (0, 255, 255), 1)
