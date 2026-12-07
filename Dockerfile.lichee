@@ -1,0 +1,36 @@
+# Build this image ON the Lichee Pi 4A (RISC-V64), not on the x86 PC.
+# The host kernel supplies the TH1520 NPU driver; privileged mode exposes it.
+FROM debian:bookworm-slim
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PIP_BREAK_SYSTEM_PACKAGES=1 \
+    IV_ORT_PROVIDER=auto \
+    IV_ORT_THREADS=4
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    python3 python3-pip python3-tk python3-opencv python3-numpy \
+    python3-pil python3-yaml python3-venv \
+    libgl1 libglib2.0-0 libsm6 libxext6 libxrender1 ffmpeg \
+    ca-certificates curl wget \
+    && rm -rf /var/lib/apt/lists/*
+
+# RevyOS Lichee Pi 4A uses Python 3.11 on the documented image.
+RUN python3 -m pip install --no-cache-dir --break-system-packages \
+    'customtkinter>=5.2,<6' 'python-dotenv>=1.0,<2' shl-python
+
+RUN wget -O /tmp/hhb_onnxruntime_th1520.whl \
+    https://github.com/zhangwm-pt/onnxruntime/releases/download/riscv_whl_v2.6.0/hhb_onnxruntime_th1520-2.6.0-cp311-cp311-linux_riscv64.whl \
+    && python3 -m pip install --no-cache-dir --break-system-packages /tmp/hhb_onnxruntime_th1520.whl \
+    && rm -f /tmp/hhb_onnxruntime_th1520.whl
+
+RUN SHL_DIR="$(python3 -m shl --whereis th1520 2>/dev/null | tail -n 1)" \
+    && if [ -d "$SHL_DIR/lib" ]; then cp -n "$SHL_DIR"/lib/*.so* /usr/lib/ 2>/dev/null || true; fi \
+    && ldconfig
+
+WORKDIR /app
+COPY . /app
+RUN mkdir -p /app/logs /app/events
+
+CMD ["python3", "scripts/gui_app.py"]

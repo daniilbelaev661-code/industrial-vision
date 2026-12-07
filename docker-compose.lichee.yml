@@ -1,0 +1,21 @@
+services:
+  industrial-vision-lichee:
+    build:
+      context: .
+      dockerfile: Dockerfile.lichee
+    image: industrial-vision:lichee-pi-4a
+    container_name: industrial-vision-lichee
+    init: true
+    privileged: true
+    network_mode: host
+    environment:
+      DISPLAY: ${DISPLAY:-:0}
+      QT_X11_NO_MITSHM: "1"
+      IV_ORT_PROVIDER: ${IV_ORT_PROVIDER:-auto}
+      IV_ORT_THREADS: ${IV_ORT_THREADS:-4}
+    volumes:
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw
+      - ./events:/app/events
+      - ./logs:/app/logs
+      - ./data:/app/data:ro
+    restart: unless-stopped

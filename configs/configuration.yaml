@@ -1,0 +1,89 @@
+camera:
+  id: cam_01
+  source: "${CAMERA_SOURCE:-0}"
+  reconnect_sec: 2.0
+  read_timeout_sec: 5.0
+
+models:
+  person_tracker:
+    path: "models/yolov8n.onnx"
+    confidence: 0.45
+    # COCO: person=0, car=2, motorcycle=3, bus=5, truck=7
+    # Один запуск YOLO одновременно детектирует и трекает людей и транспорт.
+    classes: [0, 2, 3, 5, 7]
+    tracker: "configs/custom_botsort.yaml"
+    imgsz: 480
+    max_age: 25
+    iou_threshold: 0.25
+    class_names:
+      0: person
+      2: car
+      3: motorcycle
+      5: bus
+      7: truck
+
+  ppe_detector:
+    path: "models/ppe_v2.onnx"   # <--- НОВАЯ МОДЕЛЬ
+    confidence: 0.25
+    imgsz: 480
+    class_names:
+      0: Fall-Detected
+      1: Gloves
+      2: Goggles
+      3: Hardhat
+      4: Ladder
+      5: Mask
+      6: NO-Gloves
+      7: NO-Goggles
+      8: NO-Hardhat
+      9: NO-Mask
+      10: NO-Safety Vest
+      11: Person
+      12: Safety Cone
+      13: Safety Vest
+
+  smoke_fire_detector:
+    path: "models/smoke_fire_detector.onnx"
+    confidence: 0.60
+    imgsz: 480
+    class_names: [Fire, Smoke]
+  
+  spill_detector:                  # <--- НОВАЯ МОДЕЛЬ
+    path: "models/spill_detector.onnx"
+    confidence: 0.40
+    imgsz: 480
+    class_names: ["0", "1", "2", "3", "4", "5"]
+zones:
+  restricted_01:
+    polygon:
+      - [0.10, 0.40]
+      - [0.90, 0.40]
+      - [0.90, 0.95]
+      - [0.10, 0.95]
+
+events:
+  temporal_confirmation:
+    n: 3
+    m: 5
+  cooldown_sec: 10
+  evidence_dir: "events"
+  snapshot_format: "jpg"
+
+logging:
+  dir: "logs"
+  level: "INFO"
+  max_bytes: 5000000
+  backup_count: 5
+
+api:
+  host: "0.0.0.0"
+  port: 8000
+
+# Person appearance Re-ID. MobileNetV3 ImageNet weights are downloaded on first run
+# if they are not already present in the local Torch cache.
+reid:
+  enabled: true
+  similarity_threshold: 0.6  # <--- СНИЗИЛИ
+  max_age_sec: 30
+  update_interval: 10         # <--- УВЕЛИЧИЛИ
+  device: "cpu"

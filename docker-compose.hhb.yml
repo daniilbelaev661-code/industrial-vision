@@ -1,0 +1,11 @@
+# HHB conversion environment for the x86-64 development PC.
+# Run from the repository root: docker compose -f docker-compose.hhb.yml run --rm hhb bash
+services:
+  hhb:
+    image: hhb4tools/hhb:2.4.5
+    platform: linux/amd64
+    working_dir: /workspace
+    volumes:
+      - ./:/workspace
+    stdin_open: true
+    tty: true
