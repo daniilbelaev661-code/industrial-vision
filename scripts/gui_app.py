@@ -21,9 +21,9 @@ from src.logging.setup import setup_logging
 from src.tracking.reid import PersonReID
 
 # Константы пропуска кадров
-SPILL_SKIP = 5
-FIRE_SKIP = 3
-EVENT_SKIP = 5
+SPILL_SKIP = 15
+FIRE_SKIP = 10
+EVENT_SKIP = 15
 
 
 class VisionApp(ctk.CTk):
@@ -210,6 +210,11 @@ class VisionApp(ctk.CTk):
                 frame = src.read()
             except RuntimeError:
                 break
+
+            
+            if frame is not None and (frame.shape[1] > 800 or frame.shape[0] > 600):
+                frame = cv2.resize(frame, (800, 600), interpolation=cv2.INTER_AREA)
+            
 
             frame_idx += 1
 

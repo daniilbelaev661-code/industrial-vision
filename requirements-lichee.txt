@@ -1,5 +1,9 @@
-# Python dependencies for Lichee Pi 4A / RevyOS (RISC-V, Python 3.11).
-# OpenCV, NumPy, Pillow, Tk and PyYAML are installed from Debian packages
-# by install_lichee.sh / Dockerfile. Do not install torch or ultralytics here.
-customtkinter>=5.2,<6
-python-dotenv>=1.0,<2
+# Базовые библиотеки для работы с видео и массивами
+numpy
+opencv-python
+pyyaml
+
+# Движок для запуска нейросетей (YOLO, OSNet и т.д.)
+# На плате вместо него можно поставить hhb_onnxruntime для ускорения, 
+# но стандартный тоже подтянется
+onnxruntime
